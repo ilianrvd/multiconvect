@@ -72,7 +72,7 @@ jobs:
 
       # LBSF airport table (docs/lbsf_table.md): the .docx and its .json under the hidden name LBSF_NAME in sigwx/.
       # Made once a day (~18 min of downloads), the other runs carry the live files over. Independent: if it fails
-      # the site is published without the table. Not published at all if the LBSF_NAME secret is missing.
+      # the site is published without the table. File name: the LBSF_NAME secret if valid, else the default lbsf-forecast.
       - name: LBSF table (sigwx/LBSF_NAME.docx)
         continue-on-error: true
         timeout-minutes: 45
