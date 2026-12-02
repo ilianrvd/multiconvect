@@ -24,7 +24,9 @@ jobs:
             requests
       - name: Unit tests
         shell: bash -l {0}
-        run: python tests/test_lbsf_series.py
+        run: |
+          python tests/test_lbsf_series.py
+          python tests/test_lbsf_table.py
       - name: Series
         shell: bash -l {0}
         env:
@@ -36,9 +38,14 @@ jobs:
           [ -n "$ISSUE_DATE" ] && args+=(--issue-date "$ISSUE_DATE")
           if [ -n "$RUN_DATE" ] && [ -n "$RUN_HOUR" ]; then args+=(--run-date "$RUN_DATE" --run-hour "$RUN_HOUR"); fi
           python tools/lbsf_series.py --out lbsf_series.json "${args[@]}"
+      - name: Table (lbsf_table.json)
+        shell: bash -l {0}
+        run: python tools/lbsf_table.py --series lbsf_series.json --out lbsf_table.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: lbsf_series
-          path: lbsf_series.json
+          path: |
+            lbsf_series.json
+            lbsf_table.json
           if-no-files-found: ignore
