@@ -96,6 +96,7 @@ def test_convert_units():
     assert ls.convert("w_snow", 10.0, "kg m**-2") == (10.0, None)
     assert ls.convert("tot_prec", 1.234, "kg m**-2") == (1.23, None)
     assert ls.convert("ww", 61.0, "code table") == (61, None)      # ww units are not checked
+    assert ls.convert("rain_gsp", 0.0005, "kg m**-2 s**-1") == (1.8, None)   # rate -> mm/h
 
 
 def test_convert_unknown_units_gives_null_not_a_guess():
@@ -146,7 +147,7 @@ def test_extract_with_fake_download():
     tmp = Path(tempfile.mkdtemp())
     ls._pr = lambda: FakePR(tmp)
     units = {"t_2m": "K", "vmax_10m": "m s**-1", "vis": "m", "tot_prec": "kg m**-2", "h_snow": "m",
-             "ww": "code", "cape_ml": "J kg**-1"}
+             "ww": "code", "cape_ml": "J kg**-1", "rain_con": "kg m**-2 s**-1", "rain_gsp": "kg m**-2 s**-1"}
 
     def fake_read(path):
         d = path.name.rsplit("_", 1)[0]

@@ -49,8 +49,9 @@ SPEC = {
     "rho_snow": ("rho_snow_kgm3", {"kgm-3": ID}, 0, "bilinear"),
     "snowlmt": ("snowlmt_m", {"m": ID}, 0, "bilinear"),
     "tot_prec": ("tot_prec_mm", _MM, 2, "bilinear"),
-    "rain_con": ("rain_con_mm", _MM, 2, "bilinear"),
-    "rain_gsp": ("rain_gsp_mm", _MM, 2, "bilinear"),
+    # rain_con / rain_gsp are rates in GRIB (kg m-2 s-1), not accumulations: value at the valid hour, mm/h
+    "rain_con": ("rain_con_mmh", {"kgm-2s-1": lambda x: x * 3600.0}, 2, "bilinear"),
+    "rain_gsp": ("rain_gsp_mmh", {"kgm-2s-1": lambda x: x * 3600.0}, 2, "bilinear"),
     "snow_con": ("snow_con_mm", _MM, 2, "bilinear"),
     "snow_gsp": ("snow_gsp_mm", _MM, 2, "bilinear"),
 }
@@ -144,7 +145,7 @@ def build_json(point, run_dt, start, end, rows, missing, issues, generated_at):
 UNIT_LABEL = {"t_2m": "degC", "vmax_10m": "kt", "ww": "code", "vis": "m", "clcl": "%", "clcm": "%", "clch": "%",
               "clct": "%", "cape": "J/kg", "lpi_con_max": "J/kg", "h_snow": "cm", "w_snow": "mm",
               "rho_snow": "kg/m3", "snowlmt": "m", "tot_prec": "mm cumulative since run start",
-              "rain_con": "mm cumulative since run start", "rain_gsp": "mm cumulative since run start",
+              "rain_con": "mm/h rate at the valid time", "rain_gsp": "mm/h rate at the valid time",
               "snow_con": "mm cumulative since run start", "snow_gsp": "mm cumulative since run start"}
 
 
@@ -257,6 +258,8 @@ def main():
     Path(a.out).write_text(json.dumps(build_json(point, run_dt, start, end, rows, missing, issues, gen),
                                       ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     logger.info(f"{a.out}: {len(rows)} leads, missing fields {sorted(missing)}, issues {len(issues)}")
+    for r in (rows[0], rows[len(rows) // 2], rows[-1]):   # the artifact is not readable from outside Actions
+        logger.info("sample " + json.dumps(r, separators=(",", ":")))
     for i in sorted(issues):
         logger.warning(i)
     if missing & set(REQUIRED) or any(i.split(":")[0] in REQUIRED for i in issues):
