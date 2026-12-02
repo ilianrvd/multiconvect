@@ -15,4 +15,4 @@ jobs:
           create-args: python=3.11 xarray cfgrib eccodes numpy requests
       - name: Probe
         shell: bash -l {0}
-        run: python tools/probe_points.py ${{ inputs.date }} ${{ inputs.hour }}
+        run: python tools/probe_fields.py ${{ inputs.date }} ${{ inputs.hour }}
