@@ -88,6 +88,17 @@ def test_other_issue_date():
     assert d.paragraphs[2].text.endswith("09.01.2027г. 12:00 – 11.01.2027г. 24:00")
 
 
+def test_template_layout_is_consistent():
+    from docx.oxml.ns import qn
+    t = docx.Document(str(TEMPLATE)).tables[0]._tbl
+    grid = t.find(qn("w:tblGrid"))
+    cols = [int(g.get(qn("w:w"))) for g in grid.findall(qn("w:gridCol"))]
+    assert len(cols) == 7 and sum(cols) == int(t.tblPr.find(qn("w:tblW")).get(qn("w:w")))
+    assert grid.find(qn("w:tblGridChange")) is None
+    for tc in t.iter(qn("w:tc")):
+        assert tc.tcPr.find(qn("w:tcW")) is not None
+
+
 def test_wrong_template_is_an_error_not_a_guess():
     t = table_json()
     bad = copy.deepcopy(t)
