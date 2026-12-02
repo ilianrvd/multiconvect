@@ -115,10 +115,9 @@ def build_period(label, d, s, e, by, series_start, snow24):
     if amount is None:
         issues.append("tot_prec_mm")
     cls = classify(incl, amount, snow_mm)
-    snow_cm = r1.get("h_snow_cm")
-    new_cm = None
-    if snow_mm is not None and snow_mm >= MIN_PRECIP_MM:
-        new_cm = delta("h_snow_cm")      # the model's own change of the snow cover (its fresh-snow density)
+    snow_cm = r1.get("h_snow_cm")          # total cover: kept in the JSON and used for BLSN, not written in the cell
+    snowing = snow_mm is not None and snow_mm >= MIN_PRECIP_MM
+    new_cm = delta("h_snow_cm") if snowing else None    # the model's own change of the cover (its fresh-snow density)
 
     cell_p = ", ".join(LABEL[c] for c in cls) if cls else DASH
     parts = []
@@ -126,10 +125,16 @@ def build_period(label, d, s, e, by, series_start, snow24):
         parts.append("н/д")
     elif amount >= MIN_PRECIP_MM:
         parts.append(f"{num(amount, 1)} mm")
-    if new_cm:                                       # None and 0 are not written
-        parts.append(f"нов сняг {num(new_cm, 0) if new_cm >= 1 else '<1'} cm")
-    if snow_cm is not None and snow_cm >= 1:
-        parts.append(f"покривка {num(snow_cm, 0)} cm")
+    if snowing:
+        if new_cm is None:
+            issues.append("h_snow_cm")
+            parts.append("нов сняг н/д")
+        elif new_cm >= 1:
+            parts.append(f"нов сняг {num(new_cm, 0)} cm")
+        elif new_cm > 0:
+            parts.append("нов сняг <1 cm")
+        else:
+            parts.append("без натрупване")             # snow falls but the cover does not grow (melting, settling)
     cell_q = "; ".join(parts) if parts else DASH
 
     # hazards
