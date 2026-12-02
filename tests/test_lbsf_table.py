@@ -85,7 +85,29 @@ def test_snow_new_snow_and_cover():
                 snow_gsp_mm=lambda i, t: 0.5 * min(i, 3), h_snow_cm=lambda i, t: 10.0 + 0.9 * min(i, 3))
     p = period(js, "12-15")
     assert p["cells"]["precipitation"] == "сняг"
-    assert p["cells"]["amount"] == "1,5 mm; нов сняг 3 cm; покривка 13 cm"
+    assert p["cells"]["amount"] == "1,5 mm; нов сняг 3 cm"            # the cover (13 cm) is not in the cell
+    assert p["snow_cover_cm"] == 12.7 + 0.0 or p["snow_cover_cm"] == 12.7
+
+
+def test_dry_period_has_no_snow_text():
+    p = period(series(), "12-15")
+    assert p["cells"]["amount"] == lt.DASH and p["snow_cover_cm"] == 10.0   # a 10 cm cover is not written
+
+
+def test_snow_without_accumulation_and_small_amounts():
+    flat = series(ww=lambda i, t: 73 if i <= 3 else 0, tot_prec_mm=lambda i, t: 0.2 * min(i, 3),
+                  snow_gsp_mm=lambda i, t: 0.2 * min(i, 3))             # h_snow stays 10.0
+    assert period(flat, "12-15")["cells"]["amount"] == "0,6 mm; без натрупване"
+    small = series(ww=lambda i, t: 71 if i <= 3 else 0, tot_prec_mm=lambda i, t: 0.2 * min(i, 3),
+                   snow_gsp_mm=lambda i, t: 0.2 * min(i, 3), h_snow_cm=lambda i, t: 10.0 + 0.1 * min(i, 3))
+    assert period(small, "12-15")["cells"]["amount"] == "0,6 mm; нов сняг <1 cm"
+
+
+def test_new_snow_without_h_snow_is_marked():
+    js = series(ww=lambda i, t: 73 if i <= 3 else 0, tot_prec_mm=lambda i, t: 0.5 * min(i, 3),
+                snow_gsp_mm=lambda i, t: 0.5 * min(i, 3), h_snow_cm=lambda i, t: None)
+    p = period(js, "12-15")
+    assert "нов сняг н/д" in p["cells"]["amount"] and "h_snow_cm" in p["missing"]
 
 
 def test_type_from_snow_share_when_ww_shows_nothing():
