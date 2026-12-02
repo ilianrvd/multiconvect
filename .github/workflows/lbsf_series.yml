@@ -22,11 +22,13 @@ jobs:
             scipy
             pyyaml
             requests
+            python-docx
       - name: Unit tests
         shell: bash -l {0}
         run: |
           python tests/test_lbsf_series.py
           python tests/test_lbsf_table.py
+          python tests/test_lbsf_docx.py
       - name: Series
         shell: bash -l {0}
         env:
@@ -40,7 +42,9 @@ jobs:
           python tools/lbsf_series.py --out lbsf_series.json "${args[@]}"
       - name: Table (lbsf_table.json)
         shell: bash -l {0}
-        run: python tools/lbsf_table.py --series lbsf_series.json --out lbsf_table.json
+        run: |
+          python tools/lbsf_table.py --series lbsf_series.json --out lbsf_table.json
+          python tools/lbsf_docx.py --table lbsf_table.json --out lbsf_table.docx
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -48,4 +52,5 @@ jobs:
           path: |
             lbsf_series.json
             lbsf_table.json
+            lbsf_table.docx
           if-no-files-found: ignore
