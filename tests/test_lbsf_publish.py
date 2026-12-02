@@ -51,6 +51,16 @@ def test_valid_name():
         assert not lp.valid_name(bad), bad
 
 
+def test_choose_name():
+    assert lp.valid_name(lp.DEFAULT_NAME)
+    assert lp.choose_name("k3v9x2m7q1a8") == ("k3v9x2m7q1a8", "LBSF_NAME")
+    assert lp.choose_name("  k3v9x2m7q1a8\n")[0] == "k3v9x2m7q1a8"
+    for bad in (None, "", "   ", "short", "has space 12345", "abcdefghijkl_state"):
+        name, source = lp.choose_name(bad)
+        assert name == lp.DEFAULT_NAME and source.startswith("default"), bad
+    assert "k3v9" not in lp.choose_name("k3v9 x2m7q1a8")[1]          # the source text never contains the value
+
+
 def test_is_current():
     assert lp.is_current(json.loads(prev_json()), ISSUE, RUN)
     assert not lp.is_current(json.loads(prev_json(issue="2026-12-01")), ISSUE, RUN)             # yesterday's table

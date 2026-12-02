@@ -1,6 +1,7 @@
 """Stage 5 of the LBSF table (docs/lbsf_table.md): puts the table into the site under a hidden name.
 
-Writes <out>/<LBSF_NAME>.docx and <out>/<LBSF_NAME>.json (lbsf_table.json). One production run a day makes
+Writes <out>/<name>.docx and <out>/<name>.json (lbsf_table.json). The name is the LBSF_NAME secret if it is
+valid, otherwise DEFAULT_NAME (the repository is public, so the default is not secret: the file is only not linked). One production run a day makes
 the table; every other run takes the files of the live site, because the Pages deploy replaces the whole site.
 A file of an earlier issue date is never carried over: no file is better than yesterday's table under today's name.
 Usage: LBSF_NAME=... python tools/lbsf_publish.py --out docs/sigwx
@@ -24,11 +25,20 @@ import lbsf_table as lt  # noqa: E402
 logger = logging.getLogger("lbsf_publish")
 SITE = "https://ilianrvd.github.io/multiconvect/sigwx/"
 NAME_RE = re.compile(r"^[A-Za-z0-9_-]{12,64}$")
+DEFAULT_NAME = "lbsf-forecast"
 
 
 def valid_name(name):
     """The name is the only protection of the file: long enough, and safe as a file name."""
     return bool(name) and bool(NAME_RE.match(name)) and not name.endswith("_state")
+
+
+def choose_name(value):
+    """(name, source): the LBSF_NAME value if it is valid, otherwise the default. The value itself is never printed."""
+    v = (value or "").strip()
+    if valid_name(v):
+        return v, "LBSF_NAME"
+    return DEFAULT_NAME, "default (LBSF_NAME is missing or not valid)" if v == "" else "default (LBSF_NAME is not valid)"
 
 
 def is_current(prev, issue, run_dt):
@@ -91,10 +101,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="docs/sigwx")
     a = ap.parse_args()
-    name = (os.environ.get("LBSF_NAME") or "").strip()
-    if not valid_name(name):
-        print("LBSF_NAME is missing or not valid (12-64 characters A-Z a-z 0-9 _ -): the table is not published")
-        return
+    name, source = choose_name(os.environ.get("LBSF_NAME"))
+    print(f"LBSF table name from {source}")
     issue = datetime.now(lt.TZ).date()
     run_dt = ls.pick_run(issue, ls.run_complete)
     how = publish(name, a.out, issue, run_dt, fetch_url, generate)
