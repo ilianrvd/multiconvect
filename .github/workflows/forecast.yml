@@ -38,6 +38,7 @@ jobs:
             pyyaml
             requests
             openpyxl
+            python-docx
 
       - name: Install herbie
         shell: bash -l {0}
@@ -68,6 +69,17 @@ jobs:
         continue-on-error: true
         shell: bash -l {0}
         run: python tools/manifest_json.py docs
+
+      # LBSF airport table (docs/lbsf_table.md): the .docx and its .json under the hidden name LBSF_NAME in sigwx/.
+      # Made once a day (~18 min of downloads), the other runs carry the live files over. Independent: if it fails
+      # the site is published without the table. Not published at all if the LBSF_NAME secret is missing.
+      - name: LBSF table (sigwx/LBSF_NAME.docx)
+        continue-on-error: true
+        timeout-minutes: 45
+        shell: bash -l {0}
+        run: python tools/lbsf_publish.py --out docs/sigwx
+        env:
+          LBSF_NAME: ${{ secrets.LBSF_NAME }}
 
       - name: Archive run summary (branch stats)
         continue-on-error: true
