@@ -230,6 +230,28 @@ def extract(run_dt, leads, point, data_dir):
     return point, rows, missing, issues
 
 
+def required_ok(missing, issues):
+    """False if a required field is missing or has a problem (the table cannot be made)."""
+    return not (set(missing) & set(REQUIRED) or any(i.split(":")[0] in REQUIRED for i in issues))
+
+
+def make_series(issue, run_dt, point_id, data_dir):
+    """Download the run and return (document, missing, issues). Raises if the point is unknown."""
+    start, end = window_utc(issue)
+    leads = leads_for(run_dt, start, end)
+    logger.info(f"issue {issue}, run {run_dt:%Y-%m-%d %Hz}, window {start:%Y-%m-%d %H}Z to {end:%Y-%m-%d %H}Z, "
+                f"f{leads[0]:03d}-f{leads[-1]:03d}")
+    pts = pe.fetch_json(_pr().RAW + "points.json")["points"]
+    p = next((x for x in pts if x["id"] == point_id), None)
+    if p is None:
+        raise ValueError(f"point {point_id} not in points.json")
+    point = {"id": p["id"], "lat": p["lat"], "lon": p["lon"]}
+    point, rows, missing, issues = extract(run_dt, leads, point, Path(data_dir))
+    gen = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    doc = build_json(point, run_dt, start, end, rows, missing, issues, gen)
+    return doc, missing, issues
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     ap = argparse.ArgumentParser()
@@ -240,29 +262,22 @@ def main():
     ap.add_argument("--data", default="data/lbsf_icon")
     a = ap.parse_args()
     issue = date.fromisoformat(a.issue_date) if a.issue_date else datetime.now(TZ).date()
-    start, end = window_utc(issue)
     if a.run_date and a.run_hour is not None:
         run_dt = datetime.strptime(f"{a.run_date} {a.run_hour:02d}", "%Y-%m-%d %H").replace(tzinfo=timezone.utc)
     else:
         run_dt = pick_run(issue, run_complete)
-    leads = leads_for(run_dt, start, end)
-    logger.info(f"issue {issue}, run {run_dt:%Y-%m-%d %Hz}, window {start:%Y-%m-%d %H}Z to {end:%Y-%m-%d %H}Z, "
-                f"f{leads[0]:03d}-f{leads[-1]:03d}")
-    pts = pe.fetch_json(_pr().RAW + "points.json")["points"]
-    p = next((x for x in pts if x["id"] == a.point), None)
-    if p is None:
-        raise SystemExit(f"point {a.point} not in points.json")
-    point = {"id": p["id"], "lat": p["lat"], "lon": p["lon"]}
-    point, rows, missing, issues = extract(run_dt, leads, point, Path(a.data))
-    gen = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    Path(a.out).write_text(json.dumps(build_json(point, run_dt, start, end, rows, missing, issues, gen),
-                                      ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    try:
+        doc, missing, issues = make_series(issue, run_dt, a.point, a.data)
+    except ValueError as e:
+        raise SystemExit(str(e))
+    Path(a.out).write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    rows = doc["series"]
     logger.info(f"{a.out}: {len(rows)} leads, missing fields {sorted(missing)}, issues {len(issues)}")
     for r in (rows[0], rows[len(rows) // 2], rows[-1]):   # the artifact is not readable from outside Actions
         logger.info("sample " + json.dumps(r, separators=(",", ":")))
     for i in sorted(issues):
         logger.warning(i)
-    if missing & set(REQUIRED) or any(i.split(":")[0] in REQUIRED for i in issues):
+    if not required_ok(missing, issues):
         raise SystemExit("required fields incomplete")
 
 
