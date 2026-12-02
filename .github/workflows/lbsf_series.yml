@@ -1,0 +1,44 @@
+name: LBSF series (manual, not published)
+on:
+  workflow_dispatch:
+    inputs:
+      issue_date: {description: "Local issue date YYYY-MM-DD (empty = today, Europe/Sofia)", required: false, default: ""}
+      run_date: {description: "Force run date YYYY-MM-DD (empty = automatic)", required: false, default: ""}
+      run_hour: {description: "Force run hour 00/06/12/18 (empty = automatic)", required: false, default: ""}
+jobs:
+  series:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v1
+        with:
+          environment-name: mc
+          create-args: >-
+            python=3.11
+            xarray
+            cfgrib
+            eccodes
+            numpy
+            scipy
+            pyyaml
+            requests
+      - name: Unit tests
+        shell: bash -l {0}
+        run: python tests/test_lbsf_series.py
+      - name: Series
+        shell: bash -l {0}
+        env:
+          ISSUE_DATE: ${{ inputs.issue_date }}
+          RUN_DATE: ${{ inputs.run_date }}
+          RUN_HOUR: ${{ inputs.run_hour }}
+        run: |
+          args=()
+          [ -n "$ISSUE_DATE" ] && args+=(--issue-date "$ISSUE_DATE")
+          if [ -n "$RUN_DATE" ] && [ -n "$RUN_HOUR" ]; then args+=(--run-date "$RUN_DATE" --run-hour "$RUN_HOUR"); fi
+          python tools/lbsf_series.py --out lbsf_series.json "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lbsf_series
+          path: lbsf_series.json
+          if-no-files-found: ignore
