@@ -121,13 +121,9 @@ def run(cfg, run_date, run_hour, fxx):
 
 
 def _icon_ready(date_str, run_hour, fxx=48):
-    import requests
-    url = f"https://opendata.dwd.de/weather/nwp/icon-eu/grib/{run_hour:02d}/lpi_con_max/"
-    tag = f"_{date_str.replace('-','')}{run_hour:02d}_{fxx:03d}_LPI_CON_MAX"
-    try:
-        return tag in requests.get(url, timeout=30).text
-    except Exception:
-        return False
+    # DWD's native-grid feed since 2026-12-03 (downloaders/icon_downloader.py)
+    from downloaders.icon_downloader import field_ready
+    return field_ready("lpi_con_max", date_str, run_hour, fxx)
 
 
 def find_latest_run(cfg, max_back_hours=24):

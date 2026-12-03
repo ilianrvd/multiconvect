@@ -197,7 +197,9 @@ def extract(run_dt, leads, point, data_dir):
     data_dir.mkdir(parents=True, exist_ok=True)
 
     def at(path, how):
-        _n, vals, lat, lon, attrs = pe.read_grid(path)
+        # .npz from points_run._download (DWD native-grid feed, since 2026-12-03), else a regular GRIB
+        read = pr.read_npz if str(path).endswith(".npz") else pe.read_grid
+        _n, vals, lat, lon, attrs = read(path)
         fn = nearest if how == "nearest" else pe.bilinear
         return fn(vals, lat, lon, plat, plon), attrs.get("units") or attrs.get("GRIB_units")
 
