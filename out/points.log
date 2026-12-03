@@ -1,0 +1,4 @@
+2026-12-03 21:01:22,823 ICON-EU run 2026-12-03 12z, f000-f006
+2026-12-03 21:01:53,023 latest_points.json -> docs/points/latest_points.json
+2026-12-03 21:01:53,056 fog fields -> docs/points/fog_fields_icon_eu.npz (0.58 MB), docs/points/fog_fields_meta.json
+2026-12-03 21:01:53,057 182 rows (26 points x 7 h), rows without t: 0 -> logs/points_rows.csv

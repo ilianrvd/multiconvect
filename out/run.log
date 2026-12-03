@@ -1,0 +1,142 @@
+20:59:33  INFO     Failed to extract font properties from /usr/share/fonts/truetype/noto/NotoColorEmoji.ttf: In FT2Font: Could not set the fontsize (invalid pixel size; error code 0x17)
+20:59:33  INFO     generated new fontManager
+20:59:33  INFO     Run: 2026-12-03 12z  F000
+20:59:33  INFO     [1/4] Downloading ...
+20:59:34  INFO     [ICON] Downloading LPI_CON_MAX 2026-12-03 12z f000
+20:59:38  INFO     тегла box_39.7500_45.6250_20.5625_31.8125: 17195 точки от 21984 клетки, най-далечна клетка 7.7 km
+20:59:38  INFO     [ICON] Done: icon_lpi_20261203_12z_f000.npz
+20:59:49  INFO     [IFS] F000 taken from older run 2026-12-03 06z
+20:59:49  INFO     [2/4] Reading ...
+20:59:49  INFO     [ICON] LPI: max=0.00 J/kg
+20:59:51  INFO     [IFS] CP rate (3h mean): max=0.45 mm/h
+20:59:51  INFO     [3/4] Regridding ...
+20:59:51  INFO       HIGH=0  MED=0  LOW=0 pixels
+20:59:51  INFO     [4/4] Building polygons ...
+20:59:51  INFO       HIGH=0 poly  MED=0  LOW=0
+20:59:51  INFO       Density: OCNL=0 pixels
+20:59:51  INFO     [ICON] Downloading HTOP_CON 2026-12-03 12z f000
+20:59:53  INFO     [ICON] Done: icon_htop_con_20261203_12z_f000.npz
+20:59:57  INFO     Map saved: convection_20261203_12z_f000.png
+20:59:57  INFO     Run: 2026-12-03 12z  F001
+20:59:57  INFO     [1/4] Downloading ...
+20:59:57  INFO     [GFS] Downloading CPRAT F001 ...
+20:59:58  INFO     [GFS] Done: gfs_20261203_12z_f001_cprat.grib2
+20:59:58  INFO     [ICON] Downloading LPI_CON_MAX 2026-12-03 12z f001
+20:59:59  INFO     [ICON] Done: icon_lpi_20261203_12z_f001.npz
+21:00:07  INFO     [IFS] F001 taken from older run 2026-12-03 06z
+21:00:07  INFO     [2/4] Reading ...
+21:00:07  INFO     [ICON] LPI: max=0.00 J/kg
+21:00:07  INFO     [IFS] CP rate (3h mean): max=0.45 mm/h
+21:00:07  INFO     [3/4] Regridding ...
+21:00:08  INFO     [GFS] CPRAT: max=0.04 mm/h
+21:00:08  INFO       HIGH=0  MED=0  LOW=0 pixels
+21:00:08  INFO     [4/4] Building polygons ...
+21:00:08  INFO       HIGH=0 poly  MED=0  LOW=0
+21:00:08  INFO       Density: OCNL=0 pixels
+21:00:08  INFO     [ICON] Downloading HTOP_CON 2026-12-03 12z f001
+21:00:10  INFO     [ICON] Done: icon_htop_con_20261203_12z_f001.npz
+21:00:10  INFO     Map saved: convection_20261203_12z_f001.png
+21:00:10  INFO     Run: 2026-12-03 12z  F002
+21:00:10  INFO     [1/4] Downloading ...
+21:00:10  INFO     [GFS] Downloading CPRAT F002 ...
+21:00:11  INFO     [GFS] Done: gfs_20261203_12z_f002_cprat.grib2
+21:00:11  INFO     [ICON] Downloading LPI_CON_MAX 2026-12-03 12z f002
+21:00:12  INFO     [ICON] Done: icon_lpi_20261203_12z_f002.npz
+21:00:15  WARNING  Herbie could not check the GRIB file at source 'azure' (HTTPError('429 Client Error: Too Many Requests for url: https://planetarycomputer.microsoft.com/api/sas/v1/sign?href=https://ai4edataeuwest.blob.core.windows.net/ecmwf/20261203/12z/ifs/0p1/oper/20261203120000-3h-oper-fc-sfc.grib2')). Trying the next source.
+21:00:15  WARNING  Herbie could not check the GRIB file at source 'azure-scda' (HTTPError('429 Client Error: Too Many Requests for url: https://planetarycomputer.microsoft.com/api/sas/v1/sign?href=https://ai4edataeuwest.blob.core.windows.net/ecmwf/20261203/12z/ifs/0p1/scda/20261203120000-3h-scda-fc-sfc.grib2')). Trying the next source.
+21:00:15  WARNING  Herbie could not check the GRIB file at source 'azure-waef' (HTTPError('429 Client Error: Too Many Requests for url: https://planetarycomputer.microsoft.com/api/sas/v1/sign?href=https://ai4edataeuwest.blob.core.windows.net/ecmwf/20261203/12z/ifs/0p1/oper/20261203120000-3h-oper-fc-sfc.grib2')). Trying the next source.
+21:00:19  INFO     [IFS] F002 taken from older run 2026-12-03 06z
+21:00:19  INFO     [2/4] Reading ...
+21:00:19  INFO     [ICON] LPI: max=0.00 J/kg
+21:00:20  INFO     [IFS] CP rate (3h mean): max=0.45 mm/h
+21:00:20  INFO     [3/4] Regridding ...
+21:00:20  INFO     [GFS] CPRAT: max=0.04 mm/h
+21:00:20  INFO       HIGH=0  MED=0  LOW=0 pixels
+21:00:20  INFO     [4/4] Building polygons ...
+21:00:20  INFO       HIGH=0 poly  MED=0  LOW=0
+21:00:20  INFO       Density: OCNL=0 pixels
+21:00:20  INFO     [ICON] Downloading HTOP_CON 2026-12-03 12z f002
+21:00:22  INFO     [ICON] Done: icon_htop_con_20261203_12z_f002.npz
+21:00:22  INFO     Map saved: convection_20261203_12z_f002.png
+21:00:22  INFO     Run: 2026-12-03 12z  F003
+21:00:22  INFO     [1/4] Downloading ...
+21:00:22  INFO     [GFS] Downloading CPRAT F003 ...
+21:00:24  INFO     [GFS] Done: gfs_20261203_12z_f003_cprat.grib2
+21:00:24  INFO     [ICON] Downloading LPI_CON_MAX 2026-12-03 12z f003
+21:00:25  INFO     [ICON] Done: icon_lpi_20261203_12z_f003.npz
+21:00:26  WARNING  Herbie could not check the GRIB file at source 'azure' (HTTPError('429 Client Error: Too Many Requests for url: https://planetarycomputer.microsoft.com/api/sas/v1/sign?href=https://ai4edataeuwest.blob.core.windows.net/ecmwf/20261203/12z/ifs/0p1/oper/20261203120000-3h-oper-fc-sfc.grib2')). Trying the next source.
+21:00:27  WARNING  Herbie could not check the GRIB file at source 'azure-scda' (HTTPError('429 Client Error: Too Many Requests for url: https://planetarycomputer.microsoft.com/api/sas/v1/sign?href=https://ai4edataeuwest.blob.core.windows.net/ecmwf/20261203/12z/ifs/0p1/scda/20261203120000-3h-scda-fc-sfc.grib2')). Trying the next source.
+21:00:27  WARNING  Herbie could not check the GRIB file at source 'azure-waef' (HTTPError('429 Client Error: Too Many Requests for url: https://planetarycomputer.microsoft.com/api/sas/v1/sign?href=https://ai4edataeuwest.blob.core.windows.net/ecmwf/20261203/12z/ifs/0p1/oper/20261203120000-3h-oper-fc-sfc.grib2')). Trying the next source.
+21:00:29  INFO     [IFS] F003 taken from older run 2026-12-03 06z
+21:00:29  INFO     [2/4] Reading ...
+21:00:29  INFO     [ICON] LPI: max=0.00 J/kg
+21:00:30  INFO     [IFS] CP rate (3h mean): max=0.45 mm/h
+21:00:30  INFO     [3/4] Regridding ...
+21:00:30  INFO     [GFS] CPRAT: max=0.04 mm/h
+21:00:30  INFO       HIGH=0  MED=0  LOW=0 pixels
+21:00:30  INFO     [4/4] Building polygons ...
+21:00:30  INFO       HIGH=0 poly  MED=0  LOW=0
+21:00:30  INFO       Density: OCNL=0 pixels
+21:00:30  INFO     [ICON] Downloading HTOP_CON 2026-12-03 12z f003
+21:00:33  INFO     [ICON] Done: icon_htop_con_20261203_12z_f003.npz
+21:00:33  INFO     Map saved: convection_20261203_12z_f003.png
+21:00:33  INFO     Run: 2026-12-03 12z  F004
+21:00:33  INFO     [1/4] Downloading ...
+21:00:33  INFO     [GFS] Downloading CPRAT F004 ...
+21:00:35  INFO     [GFS] Done: gfs_20261203_12z_f004_cprat.grib2
+21:00:35  INFO     [ICON] Downloading LPI_CON_MAX 2026-12-03 12z f004
+21:00:35  INFO     [ICON] Done: icon_lpi_20261203_12z_f004.npz
+21:00:38  WARNING  Herbie could not check the GRIB file at source 'azure' (HTTPError('429 Client Error: Too Many Requests for url: https://planetarycomputer.microsoft.com/api/sas/v1/sign?href=https://ai4edataeuwest.blob.core.windows.net/ecmwf/20261203/12z/ifs/0p1/oper/20261203120000-6h-oper-fc-sfc.grib2')). Trying the next source.
+21:00:38  WARNING  Herbie could not check the GRIB file at source 'azure-scda' (HTTPError('429 Client Error: Too Many Requests for url: https://planetarycomputer.microsoft.com/api/sas/v1/sign?href=https://ai4edataeuwest.blob.core.windows.net/ecmwf/20261203/12z/ifs/0p1/scda/20261203120000-6h-scda-fc-sfc.grib2')). Trying the next source.
+21:00:38  WARNING  Herbie could not check the GRIB file at source 'azure-waef' (HTTPError('429 Client Error: Too Many Requests for url: https://planetarycomputer.microsoft.com/api/sas/v1/sign?href=https://ai4edataeuwest.blob.core.windows.net/ecmwf/20261203/12z/ifs/0p1/oper/20261203120000-6h-oper-fc-sfc.grib2')). Trying the next source.
+21:00:41  INFO     [IFS] F004 taken from older run 2026-12-03 06z
+21:00:41  INFO     [2/4] Reading ...
+21:00:41  INFO     [ICON] LPI: max=0.00 J/kg
+21:00:41  INFO     [IFS] CP rate (3h mean): max=0.31 mm/h
+21:00:41  INFO     [3/4] Regridding ...
+21:00:41  INFO     [GFS] CPRAT: max=0.07 mm/h
+21:00:41  INFO       HIGH=0  MED=0  LOW=0 pixels
+21:00:41  INFO     [4/4] Building polygons ...
+21:00:41  INFO       HIGH=0 poly  MED=0  LOW=0
+21:00:41  INFO       Density: OCNL=0 pixels
+21:00:41  INFO     [ICON] Downloading HTOP_CON 2026-12-03 12z f004
+21:00:46  INFO     [ICON] Done: icon_htop_con_20261203_12z_f004.npz
+21:00:47  INFO     Map saved: convection_20261203_12z_f004.png
+21:00:47  INFO     Run: 2026-12-03 12z  F005
+21:00:47  INFO     [1/4] Downloading ...
+21:00:47  INFO     [GFS] Downloading CPRAT F005 ...
+21:00:48  INFO     [GFS] Done: gfs_20261203_12z_f005_cprat.grib2
+21:00:48  INFO     [ICON] Downloading LPI_CON_MAX 2026-12-03 12z f005
+21:00:50  INFO     [ICON] Done: icon_lpi_20261203_12z_f005.npz
+21:00:57  INFO     [IFS] F005 taken from older run 2026-12-03 06z
+21:00:57  INFO     [2/4] Reading ...
+21:00:57  INFO     [ICON] LPI: max=0.00 J/kg
+21:00:58  INFO     [IFS] CP rate (3h mean): max=0.31 mm/h
+21:00:58  INFO     [3/4] Regridding ...
+21:00:58  INFO     [GFS] CPRAT: max=0.08 mm/h
+21:00:58  INFO       HIGH=0  MED=0  LOW=0 pixels
+21:00:58  INFO     [4/4] Building polygons ...
+21:00:58  INFO       HIGH=0 poly  MED=0  LOW=0
+21:00:58  INFO       Density: OCNL=0 pixels
+21:00:58  INFO     [ICON] Downloading HTOP_CON 2026-12-03 12z f005
+21:01:03  INFO     [ICON] Done: icon_htop_con_20261203_12z_f005.npz
+21:01:03  INFO     Map saved: convection_20261203_12z_f005.png
+21:01:03  INFO     Run: 2026-12-03 12z  F006
+21:01:03  INFO     [1/4] Downloading ...
+21:01:03  INFO     [GFS] Downloading CPRAT F006 ...
+21:01:04  INFO     [GFS] Done: gfs_20261203_12z_f006_cprat.grib2
+21:01:04  INFO     [ICON] Downloading LPI_CON_MAX 2026-12-03 12z f006
+21:01:05  INFO     [ICON] Done: icon_lpi_20261203_12z_f006.npz
+21:01:11  INFO     [IFS] F006 taken from older run 2026-12-03 06z
+21:01:11  INFO     [2/4] Reading ...
+21:01:11  INFO     [ICON] LPI: max=0.00 J/kg
+21:01:12  INFO     [IFS] CP rate (3h mean): max=0.31 mm/h
+21:01:12  INFO     [3/4] Regridding ...
+21:01:12  INFO     [GFS] CPRAT: max=0.07 mm/h
+21:01:12  INFO       HIGH=0  MED=0  LOW=0 pixels
+21:01:12  INFO     [4/4] Building polygons ...
+21:01:12  INFO       HIGH=0 poly  MED=0  LOW=0
+21:01:12  INFO       Density: OCNL=0 pixels
+21:01:12  INFO     [ICON] Downloading HTOP_CON 2026-12-03 12z f006
+21:01:18  INFO     [ICON] Done: icon_htop_con_20261203_12z_f006.npz
+21:01:18  INFO     Map saved: convection_20261203_12z_f006.png

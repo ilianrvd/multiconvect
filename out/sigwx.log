@@ -1,0 +1,7 @@
+21:01:19  SIGWX density: active = LPI>=20 + GFS/IFS, OCNL>=40%, FRQ>=70%
+/home/runner/micromamba/envs/mc/lib/python3.11/site-packages/cartopy/io/__init__.py:263: DownloadWarning: Downloading: https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_coastline.zip
+  warnings.warn(f'Downloading: {url}', DownloadWarning)
+21:01:22  SIGWX saved: sigwx_1.png  (0 labels)
+21:01:22  SIGWX saved: sigwx_2.png  (0 labels)
+21:01:22  Sector min TOP: SA 250, SB 250, SC 250, SD 220, SE 220, SF 220, VA 250, VC 220, VB 250, VD 220, I-WEST 180, I-EAST 180
+21:01:22  Sector table: 03.12.2026, 04.12.2026
