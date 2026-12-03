@@ -30,6 +30,7 @@ jobs:
           python tests/test_lbsf_table.py
           python tests/test_lbsf_docx.py
           python tests/test_lbsf_publish.py
+          python tests/test_lbsf_vis.py
       - name: Series
         shell: bash -l {0}
         env:
