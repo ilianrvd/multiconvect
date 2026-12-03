@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import lbsf_docx as ld  # noqa: E402
 import lbsf_series as ls  # noqa: E402
 import lbsf_table as lt  # noqa: E402
+import lbsf_vis as lv  # noqa: E402
 
 logger = logging.getLogger("lbsf_publish")
 SITE = "https://ilianrvd.github.io/multiconvect/sigwx/"
@@ -61,6 +62,11 @@ def generate(issue, run_dt, template=None, data_dir="data/lbsf_icon"):
     doc, missing, issues = ls.make_series(issue, run_dt, "LBSF", data_dir)
     if not ls.required_ok(missing, issues):
         raise RuntimeError(f"required fields incomplete: missing {sorted(missing)}, issues {sorted(issues)[:5]}")
+    try:                                   # visibility from airport-nowcast (MOSMIX); without it the FG hazard is off
+        n = lv.overlay(doc, lv.fetch())
+        logger.info(f"visibility from airport-nowcast: {n} of {len(doc['series'])} hours")
+    except Exception as e:
+        logger.warning(f"visibility from airport-nowcast: {e}")
     table = lt.build(doc, datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     bad = [(p["date"], p["label"]) for d in table["days"] for p in d["periods"] if p["missing"]]
     if bad:
