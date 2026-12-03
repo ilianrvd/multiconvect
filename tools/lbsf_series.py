@@ -58,7 +58,8 @@ SPEC = {
 # DWD directory names to try, in order. The first that lists files wins (cape: name not verified).
 DIRS = {"cape": ["cape", "cape_ml"]}
 # the table cannot be made without these; the others give null and an entry in `missing_fields`
-REQUIRED = ["t_2m", "vmax_10m", "ww", "vis", "tot_prec", "rain_con", "rain_gsp", "snow_con", "snow_gsp", "h_snow"]
+# vis is not required: DWD stopped ICON-EU VIS after 30.11.2026; the table takes it from airport-nowcast (lbsf_vis.py)
+REQUIRED = ["t_2m", "vmax_10m", "ww", "tot_prec", "rain_con", "rain_gsp", "snow_con", "snow_gsp", "h_snow"]
 MAX_HOURLY_LEAD = 78          # ICON-EU is hourly to f078, then 3-hourly
 RUN_HOURS = (0, 6, 12, 18)
 
