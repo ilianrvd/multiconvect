@@ -5,7 +5,21 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 
+def _read_npz(path):
+    """Field saved by downloaders/icon_downloader.py: 2D values and 2D lat/lon (as cfgrib gave them)."""
+    from downloaders.icon_downloader import load_npz
+    vals, lat, lon = load_npz(path)
+    lon2, lat2 = np.meshgrid(lon, lat)
+    return vals.astype(np.float32), lat2, lon2
+
+
 def read_icon_lpi(path: Path, domain: dict) -> tuple:
+    if str(path).endswith(".npz"):
+        vals, lat, lon = _read_npz(path)
+        vals = np.where(vals < 0, 0.0, np.nan_to_num(vals))
+        vals, lat, lon = _crop(vals, lat, lon, domain)
+        logger.info(f"[ICON] LPI: max={np.nanmax(vals):.2f} J/kg")
+        return vals, lat, lon
     import cfgrib
     datasets = cfgrib.open_datasets(str(path))
     for ds in datasets:
@@ -35,7 +49,11 @@ def _crop(vals, lat, lon, d):
     return vals[r0:r1, c0:c1], lat[r0:r1, c0:c1], lon[r0:r1, c0:c1]
 
 def read_icon_field(path, domain):
-    """First 2D field in an ICON GRIB2 file (e.g. HTOP_CON), cropped."""
+    """First 2D field in an ICON GRIB2 file (e.g. HTOP_CON), cropped. Also the .npz of icon_downloader."""
+    if str(path).endswith(".npz"):
+        vals, lat, lon = _read_npz(path)
+        vals = np.where(np.isfinite(vals) & (vals > 0), vals, 0.0)
+        return _crop(vals, lat, lon, domain)
     import cfgrib
     for ds in cfgrib.open_datasets(str(path)):
         for v in ds.data_vars:

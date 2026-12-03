@@ -1,50 +1,58 @@
 """Stage 2b: download ICON-EU fields for one run and extract per-point rows (docs/archive_points.md in fogNowcast).
 
+Since 2026-12-03 the fields come from DWD's native-grid feed (/weather/nwp/v1/m/icon-eu/), remapped to the
+old regular 0.0625 deg grid over the domain (downloaders/icon_native.py); each field is a small .npz with
+vals, lat, lon and units. Same grids, same point rows and fog fields as before.
+
 Independent of run.py / forecast.yml: ICON-EU only, no GFS/IFS. Writes one CSV with the archive columns.
 Usage: python tools/points_run.py [--date YYYY-MM-DD --run HH] [--fmax 30] [--out points_rows.csv]
 """
 import argparse
-import bz2
 import csv
 import logging
-import re
-import shutil
 import sys
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import numpy as np
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import point_extract as pe  # noqa: E402
 import fog_fields as ff  # noqa: E402
+from downloaders import icon_native as icn  # noqa: E402
+from downloaders import icon_downloader as idl  # noqa: E402
 
 logger = logging.getLogger("points_run")
 RAW = "https://raw.githubusercontent.com/ilianrvd/fogNowcast/main/static/"
-BASE = "https://opendata.dwd.de/weather/nwp/icon-eu/grib/{run:02d}/{field}/"
+BASE = icn.BASE
 HOURLY = ["t_2m", "td_2m", "u_10m", "v_10m", "clcl"]
 COLUMNS = ["run", "valid", "lead_h", "point", "model", "t", "td", "wind_kt", "wind_dir",
            "cloud_low_pct", "model_elev_m"]
 _listings = {}
+_lock = threading.Lock()
 
 
 def _listing(run_hour, field):
+    """Runs of the field on the server (non-empty when the field exists). run_hour is kept for the callers."""
     key = (run_hour, field)
     if key not in _listings:
-        r = requests.get(BASE.format(run=run_hour, field=field), timeout=30)
-        r.raise_for_status()
-        _listings[key] = re.findall(r'href="([^"?/][^"]*\.bz2)"', r.text)
+        _listings[key] = sorted(icn.list_runs(field))
     return _listings[key]
 
 
 def _find(run_date, run_hour, field, fxx):
-    ymdh = run_date.replace("-", "") + f"{run_hour:02d}"
-    if field == "hsurf":
-        tag = f"_{ymdh}_HSURF"
-    else:
-        tag = f"_{ymdh}_{fxx:03d}_{field.upper()}"
-    return next((f for f in _listing(run_hour, field) if tag in f), None)
+    """URL of the field's file for the lead, or None if it is not on the server yet."""
+    run = idl.run_dt(run_date, run_hour)
+    key = (run_date, run_hour, field)
+    if key not in _listings:
+        try:
+            _listings[key] = icn.list_steps(field, run)
+        except requests.HTTPError:          # no such run (or field) yet
+            _listings[key] = set()
+    return icn.url(field, run, 0 if field == "hsurf" else fxx) if (0 if field == "hsurf" else fxx) in _listings[key] else None
 
 
 def run_complete(run_date, run_hour, fmax):
@@ -70,28 +78,47 @@ def find_latest_run(fmax, now=None, max_back_h=36):
     raise RuntimeError("No complete ICON-EU run found")
 
 
+def _units(raw):
+    import eccodes
+    gid = eccodes.codes_new_from_message(raw)
+    try:
+        return eccodes.codes_get(gid, "units")
+    except Exception:
+        return ""
+    finally:
+        eccodes.codes_release(gid)
+
+
 def _download(args):
+    """Download one field and remap it to the regular grid over the domain -> .npz (vals, lat, lon, units)."""
     run_date, run_hour, field, fxx, out = args
-    name = _find(run_date, run_hour, field, fxx)
-    if not name:
+    url = _find(run_date, run_hour, field, fxx)
+    if not url:
         return (field, fxx), None
-    path = out / name[:-4]
+    path = out / f"{field}_{run_date.replace('-', '')}{run_hour:02d}_{fxx:03d}.npz"
     if not path.exists():
-        for attempt in range(3):
-            try:
-                with requests.get(BASE.format(run=run_hour, field=field) + name, stream=True, timeout=120) as r:
-                    r.raise_for_status()
-                    with open(out / name, "wb") as f:
-                        shutil.copyfileobj(r.raw, f)
-                with bz2.open(out / name, "rb") as s, open(path, "wb") as t:
-                    shutil.copyfileobj(s, t)
-                (out / name).unlink()
-                break
-            except (requests.RequestException, OSError, EOFError) as e:
-                logger.warning(f"{name} attempt {attempt + 1}: {e}")
-        else:
+        try:
+            raw = idl._get(url)
+            vals, uuid = icn.decode(raw)
+            remap = idl.remap_for(ff.load_domain(), out.parent / "icon_weights")
+            with _lock:
+                icn.ensure_weights(remap, idl.run_dt(run_date, run_hour), uuid, idl._get)
+            grid = remap.apply(vals, field)
+            tmp = path.with_suffix(".tmp")
+            with open(tmp, "wb") as f:
+                np.savez_compressed(f, vals=grid, lat=remap.lat, lon=remap.lon, units=_units(raw))
+            tmp.replace(path)
+        except (requests.RequestException, OSError, RuntimeError, ValueError) as e:
+            logger.warning(f"{field} f{fxx:03d}: {e}")
             return (field, fxx), None
     return (field, fxx), path
+
+
+def read_npz(path):
+    """(name, values, lat1d, lon1d, attrs) like point_extract.read_grid, for the .npz written by _download."""
+    with np.load(path) as z:
+        return Path(path).stem.split("_")[0], z["vals"].astype(np.float64), z["lat"], z["lon"], \
+            {"units": str(z["units"]) if "units" in z else ""}
 
 
 def download_run(run_date, run_hour, fmax, out):
@@ -181,7 +208,7 @@ def main():
         if p is None:
             logger.warning(f"missing {k}")
             continue
-        _n, vals, lat, lon, _at = pe.read_grid(p)
+        _n, vals, lat, lon, _at = read_npz(p)
         grids[k] = (vals, lat, lon)
     run_dt = datetime.strptime(f"{a.date} {a.run:02d}", "%Y-%m-%d %H").replace(tzinfo=timezone.utc)
     rows = build_rows(grids, pts, run_dt, a.fmax)
