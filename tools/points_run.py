@@ -12,6 +12,7 @@ import csv
 import logging
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -64,16 +65,32 @@ def run_complete(run_date, run_hour, fmax):
         return False
 
 
-def find_latest_run(fmax, now=None, max_back_h=36):
-    now = now or datetime.now(timezone.utc)
+def find_latest_run(fmax, now=None, max_back_h=36, wait_min=0, poll_min=5, min_age_h=4, sleep=time.sleep, clock=None):
+    """Newest complete run. A newest nominal run that is at least min_age_h old should already be on the server
+    (DWD normally has f030 about 3-4 h after the nominal time); when it is not, wait for it up to wait_min minutes
+    (poll every poll_min) before falling back to the previous run. Without this a late DWD feed meant the run was
+    skipped for good: the next job already sees a newer run (2026-12-03: 06z and 12z missing from archive-points)."""
+    clock = clock or (lambda: datetime.now(timezone.utc))
+    now = now or clock()
     t = now.replace(minute=0, second=0, microsecond=0)
     t -= timedelta(hours=t.hour % 6)
-    for _ in range(max_back_h // 6 + 1):
-        _listings.clear()
-        d = t.strftime("%Y-%m-%d")
-        if run_complete(d, t.hour, fmax):
-            return d, t.hour
-        logger.info(f"run {d} {t.hour:02d}z not complete yet")
+    deadline = now + timedelta(minutes=wait_min)
+    waited = False
+    for i in range(max_back_h // 6 + 1):
+        while True:
+            _listings.clear()
+            d = t.strftime("%Y-%m-%d")
+            if run_complete(d, t.hour, fmax):
+                if waited:
+                    logger.info(f"run {d} {t.hour:02d}z became complete after waiting")
+                return d, t.hour
+            logger.info(f"run {d} {t.hour:02d}z not complete yet")
+            late = (now - t) >= timedelta(hours=min_age_h)
+            if i == 0 and late and clock() + timedelta(minutes=poll_min) <= deadline:
+                waited = True
+                sleep(poll_min * 60)
+                continue
+            break
         t -= timedelta(hours=6)
     raise RuntimeError("No complete ICON-EU run found")
 
@@ -193,13 +210,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date"); ap.add_argument("--run", type=int)
     ap.add_argument("--fmax", type=int, default=30)
+    ap.add_argument("--wait-min", type=int, default=0,
+                    help="if the newest run (at least 4 h old) is not complete, wait up to this many minutes for it")
     ap.add_argument("--out", default="points_rows.csv")
     ap.add_argument("--json", help="also write latest_points.json to this path")
     ap.add_argument("--fog-dir", help="also write fog_fields_icon_eu.npz and fog_fields_meta.json to this directory")
     ap.add_argument("--data", default="data/points_icon")
     a = ap.parse_args()
     if a.date is None or a.run is None:
-        a.date, a.run = find_latest_run(a.fmax)
+        a.date, a.run = find_latest_run(a.fmax, wait_min=a.wait_min)
     logger.info(f"ICON-EU run {a.date} {a.run:02d}z, f000-f{a.fmax:03d}")
     pts = pe.load_points(pe.fetch_json(RAW + "points.json"), pe.fetch_json(RAW + "correction_stations.json"))
     files = download_run(a.date, a.run, a.fmax, Path(a.data))
