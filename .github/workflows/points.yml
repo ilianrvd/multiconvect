@@ -29,7 +29,10 @@ jobs:
         run: |
           args=""
           if [ -n "${{ inputs.date }}" ] && [ -n "${{ inputs.hour }}" ]; then args="--date ${{ inputs.date }} --run ${{ inputs.hour }}"; fi
-          python tools/points_run.py $args --out points_rows.csv --json latest_points.json
+          # automatic start (after the forecast): if DWD is late, wait up to 90 min for the newest run (2026-12-03)
+          wait=""
+          if [ -z "$args" ]; then wait="--wait-min 90"; fi
+          python tools/points_run.py $args $wait --out points_rows.csv --json latest_points.json
           ls -l latest_points.json
           wc -l points_rows.csv
           gzip -k points_rows.csv
