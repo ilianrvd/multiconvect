@@ -23,7 +23,7 @@ jobs:
       - uses: mamba-org/setup-micromamba@v1
         with:
           environment-name: mc
-          create-args: python=3.11 xarray cfgrib eccodes numpy scipy pyyaml requests
+          create-args: python=3.11 xarray>=2025.1,<2026.10 pandas>=2.2,<4 cfgrib>=0.9.14,<0.10 eccodes>=2.37,<3 numpy>=2,<3 scipy>=1.13,<2 pyyaml>=6,<7 requests>=2.31,<3
       - name: Extract
         shell: bash -l {0}
         run: |

@@ -20,13 +20,13 @@ jobs:
         with:
           environment-name: mc
           create-args: >-
-            python=3.11 xarray cfgrib eccodes scipy numpy matplotlib=3.9
-            cartopy shapely pyyaml requests openpyxl
+            python=3.11 xarray>=2025.1,<2026.10 pandas>=2.2,<4 cfgrib>=0.9.14,<0.10 eccodes>=2.37,<3 scipy>=1.13,<2 numpy>=2,<3 matplotlib=3.9
+            cartopy>=0.24,<0.27 shapely>=2,<3 pyyaml>=6,<7 requests>=2.31,<3 openpyxl>=3.1,<4
 
       - name: Run
         shell: bash -l {0}
         run: |
-          pip install herbie-data
+          pip install "herbie-data>=2026.1,<2026.12"
           mkdir -p logs
           python run.py --date ${{ inputs.date }} --run ${{ inputs.hour }} --fmax ${{ inputs.fmax }}
           python make_sigwx.py 2>&1 | tee logs/sigwx.log

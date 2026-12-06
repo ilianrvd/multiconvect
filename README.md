@@ -15,9 +15,11 @@ ICON-EU LPI is the leading model. GFS (REFC) and IFS (MUCAPE) confirm.
 ```
 conda create -n multiconvect python=3.11 -y
 conda activate multiconvect
-conda install -c conda-forge xarray cfgrib eccodes scipy numpy matplotlib=3.9 cartopy shapely pyyaml requests -y
-pip install herbie-data
+conda install -c conda-forge "xarray>=2025.1,<2026.10" "pandas>=2.2,<4" "cfgrib>=0.9.14,<0.10" "eccodes>=2.37,<3" "scipy>=1.13,<2" "numpy>=2,<3" matplotlib=3.9 "cartopy>=0.24,<0.27" "shapely>=2,<3" "pyyaml>=6,<7" "requests>=2.31,<3" -y
+pip install "herbie-data>=2026.1,<2026.12"
 ```
+
+Versions have upper bounds (`requirements.txt` is the canonical list; the workflows use the same bounds). `.github/workflows/deps-probe.yml` installs the newest versions without the bounds every Monday, runs the tests and opens an issue when a version is outside the bounds or a test fails only with the newest versions. Raise a bound only in a PR.
 
 ## Usage
 
