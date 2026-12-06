@@ -52,7 +52,7 @@ def test_table_cells():
     assert rows[5] == [""] * 7 and rows[14] == [""] * 7 and rows[23] == [""] * 7     # separators stay empty
     assert rows[6][:2] == ["03.12", "00-03"] and rows[15][:2] == ["04.12", "00-03"]
     fog = rows[8]                                                     # 03.12 06-09
-    assert fog[1] == "06-09" and fog[5] == "умерена вероятност за мъгла"
+    assert fog[1] == "06-09" and fog[5] == "FG"
     assert all(r[6] == "" for r in rows[1:])                          # "other" is never filled
 
 

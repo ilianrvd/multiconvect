@@ -16,7 +16,7 @@ SCHEMA = "multiconvect.lbsf_table/1.0"
 DASH = "—"
 # thresholds (docs/lbsf_table.md)
 MIN_PRECIP_MM = 0.1
-FG_VIS_M = 1000
+FOG_LOW, FOG_MODERATE, FOG_HIGH = 0.2, 0.5, 0.8     # share of the cells around the point with fog (ww 45/48)
 GUST_KT = 30
 TSRA_CAPE, TSRA_LPI, TSRA_MM = 500.0, 0.0, 0.5
 BLSN_SNOW_CM, BLSN_T_C, BLSN_GUST_KT = 2.0, -2.0, 20
@@ -85,6 +85,20 @@ def classify(rows_incl, amount, snow_mm):
     return [c for c in ORDER if c in cls]
 
 
+def fog_shares(rows):
+    """(max share of fog cells, max share of rime-fog cells) over the hours of the period. A series without
+    fog_p (made before 06.12.2026) falls back to the nearest cell: ww 45/48 = 1, otherwise 0."""
+    fog, rime = [], []
+    for r in rows:
+        if r.get("fog_p") is not None:
+            fog.append(r["fog_p"])
+            rime.append(r.get("fog48_p") or 0.0)
+        elif r.get("ww") is not None:
+            fog.append(1.0 if r["ww"] in (45, 48) else 0.0)
+            rime.append(1.0 if r["ww"] == 48 else 0.0)
+    return (max(fog), max(rime)) if fog else (0.0, 0.0)
+
+
 def build_period(label, d, s, e, by, series_start, snow24):
     """by: {valid datetime: row}. Returns the period entry; missing inputs give None and an `issues` entry."""
     hours = [s + timedelta(hours=i) for i in range(int((e - s).total_seconds() // 3600) + 1)]
@@ -144,11 +158,14 @@ def build_period(label, d, s, e, by, series_start, snow24):
         hz.append("FZRA")
     if ww & {56, 57}:
         hz.append("FZDZ")
-    vis = vals(incl, "vis_m")
-    if vis and min(vis) < FG_VIS_M:
-        hz.append("FG (обледеняваща мъгла)" if 48 in ww else "FG")
-    elif ww & {45, 48}:
-        hz.append("умерена вероятност за обледеняваща мъгла" if 48 in ww else "умерена вероятност за мъгла")
+    fog_p, rime_p = fog_shares(incl)
+    if fog_p >= FOG_LOW:
+        rime = rime_p >= FOG_LOW                       # enough of the fog cells show rime
+        kind = "обледеняваща мъгла" if rime else "мъгла"
+        if fog_p >= FOG_HIGH:
+            hz.append("FG (обледеняваща мъгла)" if rime else "FG")
+        else:
+            hz.append(f"{'умерена' if fog_p >= FOG_MODERATE else 'малка'} вероятност за {kind}")
     cape = vals(incl, "cape_jkg")
     lpi = [by[h]["lpi_con_max_jkg"] for h in [s + timedelta(hours=i) for i in range(1, int((e - s).total_seconds() // 3600) + 2)]
            if h in by and by[h].get("lpi_con_max_jkg") is not None]
@@ -169,7 +186,7 @@ def build_period(label, d, s, e, by, series_start, snow24):
             "t_min": None if t_min is None else round(t_min, 1), "t_max": None if t_max is None else round(t_max, 1),
             "precip_mm": None if amount is None else round(amount, 2), "precip_classes": cls,
             "snow_cover_cm": snow_cm, "new_snow_cm": None if not new_cm else round(new_cm, 1),
-            "gust_max_kt": gust, "vis_min_m": min(vis) if vis else None,
+            "gust_max_kt": gust, "fog_p_max": fog_p, "fog48_p_max": rime_p,
             "hazards": hz, "missing": issues,
             "cells": {"temperature": cell_t, "precipitation": cell_p, "amount": cell_q,
                       "hazards": ", ".join(hz) if hz else DASH, "other": ""}}
