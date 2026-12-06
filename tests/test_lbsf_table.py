@@ -61,9 +61,8 @@ def test_real_series_20261202():
     assert [d["date"] for d in out["days"]] == ["02.12", "03.12", "04.12"] and len(ps) == 20
     assert all(not p["missing"] for p in ps)
     assert all(p["cells"]["precipitation"] == lt.DASH for p in ps)          # a dry day
-    fog = [(p["date"], p["label"]) for p in ps if "мъгла" in p["cells"]["hazards"]]
-    assert ("03.12", "06-09") in fog and ("03.12", "09-12") in fog
-    assert all("FG" not in p["cells"]["hazards"] for p in ps)               # vis never below 1000 m
+    fog = [(p["date"], p["label"]) for p in ps if "FG" in p["cells"]["hazards"]]
+    assert ("03.12", "06-09") in fog and ("03.12", "09-12") in fog          # old series without fog_p: ww of the nearest cell
     assert period(json.loads(FIXTURE.read_text(encoding="utf-8")), "12-15")["cells"]["temperature"] == "-6/-1"
 
 
@@ -128,15 +127,39 @@ def test_freezing_precip():
     assert "FZDZ" in period(series(ww=lambda i, t: 57 if i == 2 else 0), "12-15")["hazards"]
 
 
-def test_fog_rules():
-    fg = period(series(vis_m=lambda i, t: 800 if i == 1 else 20000), "12-15")["hazards"]
-    assert fg == ["FG"]
-    assert period(series(vis_m=lambda i, t: 800 if i == 1 else 20000, ww=lambda i, t: 48 if i == 1 else 0),
-                  "12-15")["hazards"] == ["FG (обледеняваща мъгла)"]
-    assert period(series(ww=lambda i, t: 45 if i == 1 else 0, vis_m=lambda i, t: 3000), "12-15")["hazards"] == \
-        ["умерена вероятност за мъгла"]
-    assert period(series(ww=lambda i, t: 48 if i == 1 else 0, vis_m=lambda i, t: 3000), "12-15")["hazards"] == \
-        ["умерена вероятност за обледеняваща мъгла"]
+def fogp(p, p48=0.0, hour=1):
+    return {"fog_p": lambda i, t: p if i == hour else 0.0, "fog48_p": lambda i, t: p48 if i == hour else 0.0}
+
+
+def test_fog_probability_thresholds():
+    haz = lambda p, p48=0.0: period(series(**fogp(p, p48)), "12-15")["hazards"]    # noqa: E731
+    assert haz(0.1875) == []
+    assert haz(0.25) == ["малка вероятност за мъгла"]
+    assert haz(0.4375) == ["малка вероятност за мъгла"]
+    assert haz(0.5) == ["умерена вероятност за мъгла"]
+    assert haz(0.75) == ["умерена вероятност за мъгла"]
+    assert haz(0.8125) == ["FG"] and haz(1.0) == ["FG"]
+
+
+def test_fog_rime():
+    haz = lambda p, p48: period(series(**fogp(p, p48)), "12-15")["hazards"]        # noqa: E731
+    assert haz(0.25, 0.25) == ["малка вероятност за обледеняваща мъгла"]
+    assert haz(0.6, 0.25) == ["умерена вероятност за обледеняваща мъгла"]
+    assert haz(1.0, 0.5) == ["FG (обледеняваща мъгла)"]
+    assert haz(1.0, 0.1875) == ["FG"]                       # too few rime cells: plain fog
+    assert haz(0.1, 0.1) == []
+
+
+def test_fog_is_the_maximum_over_the_period_hours():
+    js = series(fog_p=lambda i, t: {0: 0.1, 1: 0.6, 2: 0.3, 3: 0.0}.get(i, 0.0), fog48_p=lambda i, t: 0.0)
+    p = period(js, "12-15")
+    assert p["hazards"] == ["умерена вероятност за мъгла"] and p["fog_p_max"] == 0.6
+
+
+def test_fog_falls_back_to_nearest_cell_without_fog_p():
+    assert period(series(ww=lambda i, t: 45 if i == 1 else 0), "12-15")["hazards"] == ["FG"]
+    assert period(series(ww=lambda i, t: 48 if i == 1 else 0), "12-15")["hazards"] == ["FG (обледеняваща мъгла)"]
+    assert period(series(), "12-15")["hazards"] == []
 
 
 def test_tsra():

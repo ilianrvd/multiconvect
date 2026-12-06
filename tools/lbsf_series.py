@@ -58,7 +58,7 @@ SPEC = {
 # DWD directory names to try, in order. The first that lists files wins (cape: name not verified).
 DIRS = {"cape": ["cape", "cape_ml"]}
 # the table cannot be made without these; the others give null and an entry in `missing_fields`
-# vis is not required: DWD stopped ICON-EU VIS after 30.11.2026; the table takes it from airport-nowcast (lbsf_vis.py)
+# vis is not required: DWD stopped ICON-EU VIS after 30.11.2026; fog comes from ww of the point and its surroundings (fog_shares)
 REQUIRED = ["t_2m", "vmax_10m", "ww", "tot_prec", "rain_con", "rain_gsp", "snow_con", "snow_gsp", "h_snow"]
 MAX_HOURLY_LEAD = 78          # ICON-EU is hourly to f078, then 3-hourly
 RUN_HOURS = (0, 6, 12, 18)
@@ -119,6 +119,39 @@ def nearest(vals, lat, lon, plat, plon):
     return float(vals[i, j])
 
 
+FOG_WW = (45, 48)          # fog; fog depositing rime (freezing fog)
+FOG_RIME_WW = (48,)
+# weights of the 3x3 cells around the nearest one: centre 4, edges 2, corners 1 (of 16)
+FOG_W = ((1, 2, 1), (2, 4, 2), (1, 2, 1))
+
+
+def fog_shares(vals, lat, lon, plat, plon):
+    """(p_fog, p_rime): weighted share of the 3x3 cells around the nearest cell with ww 45/48 and with ww 48.
+    Cells outside the grid or NaN are left out and the weights renormalised. (None, None) if no cell is usable."""
+    if not (lat[0] <= plat <= lat[-1] and lon[0] <= plon <= lon[-1]):
+        return None, None
+    i0 = int(abs(lat - plat).argmin())
+    j0 = int(abs(lon - plon).argmin())
+    tot = fog = rime = 0.0
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            i, j = i0 + di, j0 + dj
+            if not (0 <= i < len(lat) and 0 <= j < len(lon)):
+                continue
+            v = float(vals[i, j])
+            if math.isnan(v):
+                continue
+            w = FOG_W[di + 1][dj + 1]
+            tot += w
+            if round(v) in FOG_WW:
+                fog += w
+            if round(v) in FOG_RIME_WW:
+                rime += w
+    if tot == 0:
+        return None, None
+    return round(fog / tot, 4), round(rime / tot, 4)
+
+
 def convert(field, raw, units):
     """(value, issue). NaN raw -> (None, None). Unknown units -> (None, message)."""
     key, conv, nd, _how = SPEC[field]
@@ -139,7 +172,10 @@ def build_json(point, run_dt, start, end, rows, missing, issues, generated_at):
     return {"schema": SCHEMA, "generated_at": generated_at, "source": "MultiConvect", "run": iso(run_dt),
             "cadence_min": 1440, "model": "icon_eu", "point": point,
             "window": {"start": iso(start), "end": iso(end)},
-            "units": {v[0]: UNIT_LABEL[k] for k, v in SPEC.items()},
+            "units": {**{v[0]: UNIT_LABEL[k] for k, v in SPEC.items()},
+                      "fog_p": "share 0-1 of the 3x3 cells around the point with ww 45/48",
+                      "fog48_p": "share 0-1 of the 3x3 cells with ww 48"},
+            "fog_weights": [list(r) for r in FOG_W],
             "missing_fields": sorted(missing), "issues": sorted(issues), "series": rows}
 
 
@@ -214,7 +250,8 @@ def extract(run_dt, leads, point, data_dir):
         jobs = [(date_s, hh, dirs[f], lead, data_dir) for f in SPEC if f in dirs]
         with ThreadPoolExecutor(max_workers=6) as ex:
             got = dict(ex.map(pr._download, jobs))
-        row = {"valid": (run_dt + timedelta(hours=lead)).strftime("%Y-%m-%dT%H:%M:%SZ"), "lead_h": lead}
+        row = {"valid": (run_dt + timedelta(hours=lead)).strftime("%Y-%m-%dT%H:%M:%SZ"), "lead_h": lead,
+               "fog_p": None, "fog48_p": None}
         for f, (key, _c, _nd, how) in SPEC.items():
             path = got.get((dirs.get(f), lead)) if f in dirs else None
             if path is None:
@@ -222,6 +259,10 @@ def extract(run_dt, leads, point, data_dir):
                 if f in dirs:
                     issues.add(f"{f}: no file for f{lead:03d}")
                 continue
+            if f == "ww":
+                read = pr.read_npz if str(path).endswith(".npz") else pe.read_grid
+                _n, wv, wlat, wlon, _a = read(path)
+                row["fog_p"], row["fog48_p"] = fog_shares(wv, wlat, wlon, plat, plon)
             raw, units = at(path, how)
             row[key], issue = convert(f, raw, units)
             if issue:

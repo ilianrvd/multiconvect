@@ -88,6 +88,29 @@ def test_nearest_does_not_interpolate_codes():
     assert np.isnan(ls.nearest(v, la, lo, 50.0, 23.4))
 
 
+def test_fog_shares_weights():
+    lat, lon = np.arange(4, dtype=float), np.arange(4, dtype=float)
+    w = np.zeros((4, 4))
+    assert ls.fog_shares(w, lat, lon, 1.0, 1.0) == (0.0, 0.0)
+    w[1, 1] = 45                                        # centre cell: 4/16
+    assert ls.fog_shares(w, lat, lon, 1.2, 0.9) == (0.25, 0.0)
+    w[1, 2] = 48; w[0, 0] = 45                          # edge 2/16 (rime) and corner 1/16
+    assert ls.fog_shares(w, lat, lon, 1.0, 1.0) == (0.4375, 0.125)
+    w[:] = 45
+    assert ls.fog_shares(w, lat, lon, 1.0, 1.0) == (1.0, 0.0)
+
+
+def test_fog_shares_edges_and_nan():
+    lat, lon = np.arange(3, dtype=float), np.arange(3, dtype=float)
+    w = np.full((3, 3), 45.0)
+    # point in the corner: only 4 cells exist (4+2+2+1 = 9), all fog -> renormalised to 1
+    assert ls.fog_shares(w, lat, lon, 0.0, 0.0) == (1.0, 0.0)
+    w[1, 1] = np.nan
+    assert ls.fog_shares(w, lat, lon, 1.0, 1.0)[0] == 1.0       # the NaN cell is left out
+    assert ls.fog_shares(np.full((3, 3), np.nan), lat, lon, 1.0, 1.0) == (None, None)
+    assert ls.fog_shares(w, lat, lon, 5.0, 1.0) == (None, None)  # outside the grid
+
+
 def test_convert_units():
     assert ls.convert("t_2m", 275.15, "K") == (2.0, None)
     assert ls.convert("vmax_10m", 10.0, "m s**-1") == (19, None)   # 19.4 kt
@@ -115,7 +138,8 @@ def test_build_json_header():
     assert j["run"] == "2026-12-02T00:00:00Z" and j["generated_at"] == "2026-12-02T06:00:00Z"
     assert j["window"] == {"start": "2026-12-02T10:00:00Z", "end": "2026-12-04T22:00:00Z"}
     assert j["missing_fields"] == ["cape"] and j["units"]["t_c"] == "degC"
-    assert set(v[0] for v in ls.SPEC.values()) == set(j["units"])
+    assert set(v[0] for v in ls.SPEC.values()) | {"fog_p", "fog48_p"} == set(j["units"])
+    assert j["fog_weights"] == [[1, 2, 1], [2, 4, 2], [1, 2, 1]]
 
 
 class FakePR:
