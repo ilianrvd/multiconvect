@@ -784,6 +784,27 @@ def plot_block(frames, b0, b1, cfg, out_path, run_label):
     logger.info(f"SIGWX saved: {out_path.name}  ({len(labels)} labels)")
 
 
+def write_block_polygons(blocks, run_label, path):
+    """Drawn HIGH / OCNL (yellow) / FRQ (orange) geometry of every 6-hour block of this run, as GeoJSON,
+    for the archive (tools/archive_polygons.py, branch stats). Not published on the site."""
+    import json
+    from shapely.geometry import mapping
+
+    def gj(g):
+        if g is None or g.is_empty:
+            return None
+        return mapping(shapely.set_precision(g, 0.001))
+
+    out = {"generated_at": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+           "source": "MultiConvect make_sigwx.py (ICON-EU LPI + GFS + IFS)", "run": str(run_label),
+           "blocks": [{"start": f"{b0:%Y-%m-%dT%H:%MZ}", "end": f"{b1:%Y-%m-%dT%H:%MZ}",
+                       **{k: gj(BLOCK_GEOMS.get(b0, {}).get(k)) for k in ("HIGH", "OCNL", "FRQ")}}
+                      for b0, b1 in blocks]}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out), encoding="utf-8")
+    logger.info(f"Block polygons: {path} ({sum(1 for b in out['blocks'] if b['OCNL'])} blocks with OCNL)")
+
+
 def write_page(out_dir, items, run_label, xlsx_link=""):
     stamp = datetime.utcnow().strftime("%Y%m%d%H%M")   # cache-busting: same file names every run
     days = {}
@@ -833,6 +854,7 @@ def main():
     blocks = blocks_from(run_time, max(frames))
     for i, (b0, b1) in enumerate(blocks, 1):
         plot_block(frames, b0, b1, cfg, out_dir / f"sigwx_{i}.png", run_label)
+    write_block_polygons(blocks, run_label, Path(cfg["paths"]["data"]) / "sigwx_polygons.json")
 
     # sector table (ACC sectors, if the sector file is there)
     # sector table (ACC sectors): kept for the run's day and the next day; blocks this run
